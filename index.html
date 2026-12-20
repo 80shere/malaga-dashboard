@@ -2,21 +2,25 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070a10">
-<title>Дом · Малага</title>
+<title>infosum · Today</title>
 
 <!-- Tailwind CSS (Play CDN): классы компилируются прямо в браузере -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-  // Цвета интерфейса берутся из CSS-переменных — так работает переключение тёмной/светлой темы
+  // Цвета берутся из CSS-переменных (тёмная/светлая тема).
+  // Брейкпоинты: md — от 700 px (две колонки); k — «режим киоска»: широкий альбомный экран, всё на одном экране.
   tailwind.config = (() => {
     const c = n => `rgb(var(--${n}) / <alpha-value>)`;
-    return { theme: { extend: { colors: {
-      bg: c('bg'), card: c('card'), bar: c('bar'), tint: c('tint'),
-      fg: c('fg'), fg2: c('fg2'), fg3: c('fg3'), fg4: c('fg4'), fg5: c('fg5'),
-      accent: c('accent'), up: c('up'), down: c('down'), warn: c('warn'),
-    } } } };
+    return { theme: {
+      screens: { md: '700px', k: { raw: '(min-width: 1000px) and (min-aspect-ratio: 4/3)' } },
+      extend: { colors: {
+        bg: c('bg'), card: c('card'), bar: c('bar'), tint: c('tint'),
+        fg: c('fg'), fg2: c('fg2'), fg3: c('fg3'), fg4: c('fg4'), fg5: c('fg5'),
+        accent: c('accent'), up: c('up'), down: c('down'), warn: c('warn'),
+      } },
+    } };
   })();
 </script>
 <!-- Генератор QR-кодов qrcodejs (~20 КБ) -->
@@ -35,115 +39,162 @@
     --fg: 15 23 42;  --fg2: 51 65 85;  --fg3: 71 85 105;  --fg4: 100 116 139; --fg5: 148 163 184;
     --accent: 2 132 199; --up: 5 150 105; --down: 225 29 72; --warn: 217 119 6;
   }
-  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: rgb(var(--bg)); transition: background-color .5s; }
+
+  /* Базовый размер шрифта: все размеры интерфейса заданы в rem и масштабируются от него */
+  html { font-size: 13px; }
+  @media (min-width: 400px) { html { font-size: 14px; } }
+  @media (min-width: 700px) { html { font-size: 15px; } }
+
+  html, body { margin: 0; background: rgb(var(--bg)); transition: background-color .5s; }
   body {
     color: rgb(var(--fg));
-    font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: Roboto, -apple-system, "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     user-select: none; -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior: none;
   }
-  /* Холст 1920×1200 масштабируется под реальный экран планшета */
-  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; transform-origin: 0 0; }
-  .card { background: rgb(var(--card)); border: 1px solid rgb(var(--tint) / .07); border-radius: 28px; transition: background-color .5s; }
+
+  /* ===== РАСКЛАДКА ===== */
+  /* Телефон: одна колонка с прокруткой */
+  #app {
+    display: grid; gap: .875rem; padding: .875rem; min-height: 100vh; box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "clock" "weather" "news" "spain" "events" "finance";
+  }
+  .a-clock { grid-area: clock; }   .a-weather { grid-area: weather; } .a-finance { grid-area: finance; }
+  .a-news { grid-area: news; }     .a-spain { grid-area: spain; }     .a-events { grid-area: events; }
+  #news { height: clamp(24rem, 118vw, 34rem); }
+
+  /* Планшет вертикально / небольшое окно: две колонки с прокруткой */
+  @media (min-width: 700px) {
+    #app {
+      gap: 1rem; padding: 1rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "clock weather" "news news" "spain events" "finance finance";
+    }
+    #news { height: 32rem; }
+  }
+
+  /* Режим киоска (широкий альбомный экран): всё на одном экране, размеры считаются от 1920×1200 */
+  @media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+    html { font-size: min(0.8333vw, 1.3333vh); }
+    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+    #app {
+      height: 100vh; min-height: 0; gap: 1.5rem; padding: 2rem;
+      grid-template-columns: minmax(0, 36fr) minmax(0, 32fr) minmax(0, 32fr);
+      grid-template-rows: auto minmax(0, 1fr) 24rem;
+      grid-template-areas: "clock news news" "weather news news" "finance spain events";
+    }
+    #news { height: auto; }
+  }
+
+  .card { background: rgb(var(--card)); border: 1px solid rgb(var(--tint) / .07); border-radius: 1.75rem;
+          min-width: 0; min-height: 0; overflow: hidden; transition: background-color .5s; }
   .tnum { font-variant-numeric: tabular-nums; }
   .clamp-2, .clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
   .clamp-2 { -webkit-line-clamp: 2; }
   .clamp-3 { -webkit-line-clamp: 3; }
+
   .slide { position: absolute; inset: 0; overflow: hidden; cursor: pointer;
            transition: transform .7s cubic-bezier(.22,.61,.36,1), opacity .7s ease; }
-  #slides { touch-action: none; }
+  #slides { touch-action: pan-y; } /* вертикальный свайп листает страницу, горизонтальный — новости */
   #progress { width: 100%; height: 100%; transform-origin: 0 50%; transform: scaleX(0); }
   #progress.run { animation: progress var(--dur, 12s) linear forwards; }
   #news.paused #progress { animation-play-state: paused; }
   @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  .btn, .qr-btn { border-radius: 999px; flex-shrink: 0; border: 0;
-         display: flex; align-items: center; justify-content: center;
-         background: rgb(var(--tint) / .06); color: rgb(var(--fg2)); }
-  .btn { width: 56px; height: 56px; }
-  .qr-btn { width: 48px; height: 48px; color: rgb(var(--fg3)); }
+
+  .btn, .qr-btn { border-radius: 999px; flex-shrink: 0; border: 0; cursor: pointer;
+                  display: flex; align-items: center; justify-content: center;
+                  background: rgb(var(--tint) / .06); color: rgb(var(--fg2)); }
+  .btn { width: 3rem; height: 3rem; }
+  .qr-btn { width: 3rem; height: 3rem; color: rgb(var(--fg3)); }
   .btn:active, .qr-btn:active, .row:active { background: rgb(var(--tint) / .14); }
-  .row { border-radius: 16px; cursor: pointer; }
-  .dot-btn { padding: 8px 3px; background: none; border: 0; }
-  .dot { display: block; width: 10px; height: 10px; border-radius: 999px;
+  .row { border-radius: 1rem; cursor: pointer; }
+  .dot-btn { padding: .5rem .1875rem; background: none; border: 0; cursor: pointer; }
+  .dot { display: block; width: .625rem; height: .625rem; border-radius: 999px;
          background: rgb(var(--tint) / .2); transition: width .4s, background-color .4s; }
-  .dot-btn.active .dot { width: 30px; background: rgb(var(--accent)); }
-  #night { position: absolute; inset: 0; background: #000; pointer-events: none; display: none; z-index: 50; }
+  .dot-btn.active .dot { width: 1.875rem; background: rgb(var(--accent)); }
+  .spark { flex: 1 1 auto; min-width: 2.5rem; max-width: 6.5rem; height: 2.125rem; }
+  .qr img, .qr canvas { width: 9rem; height: 9rem; image-rendering: pixelated; }
+  #night { position: fixed; inset: 0; background: #000; pointer-events: none; display: none; z-index: 50; }
+
+  /* На узком экране QR не нужен — касание и так открывает статью */
+  @media (max-width: 699px) { .qr-wrap, .qr-btn, #dots { display: none !important; } }
+  @media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+    .btn { width: 3.5rem; height: 3.5rem; }
+    .qr img, .qr canvas { width: 11.25rem; height: 11.25rem; }
+    #night.on { display: block; } /* ночное затемнение — только в режиме киоска */
+  }
 </style>
 </head>
 
 <body>
-<div id="stage" class="flex gap-6 p-8">
+<div id="app">
 
-  <!-- ================= ЛЕВАЯ ПАНЕЛЬ · 35% ================= -->
-  <aside class="flex flex-col gap-6 min-h-0" style="width:35%">
-
-    <!-- Часы, дата, переключатель темы -->
-    <section class="card relative shrink-0 px-9 pt-6 pb-5">
-      <button id="themeBtn" class="btn absolute top-5 right-6 gap-2 text-[15px]" style="width:auto;height:48px;padding:0 18px" aria-label="Тема"></button>
-      <div class="flex items-end">
-        <div id="clock" class="tnum text-[128px] font-light leading-none tracking-tight text-fg">--:--</div>
-        <div id="seconds" class="tnum text-[34px] text-fg4 ml-3 mb-3">--</div>
-      </div>
-      <div class="mt-3 flex items-end justify-between">
-        <div>
-          <div id="weekday" class="text-[30px] font-medium leading-tight text-fg">—</div>
-          <div id="date" class="text-[23px] text-fg3">—</div>
+  <!-- Часы, дата, переключатель темы -->
+  <section class="card a-clock flex flex-col justify-between px-5 py-4 md:px-7 md:py-5 k:px-9 k:pt-6 k:pb-5">
+    <div>
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-end min-w-0">
+          <div id="clock" class="tnum font-light leading-none tracking-tight text-fg text-[5.5rem] md:text-[6.5rem] k:text-[8rem]">--:--</div>
+          <div id="seconds" class="tnum text-fg4 ml-2 mb-2 text-[1.5rem] k:ml-3 k:mb-3 k:text-[2.125rem]">--</div>
         </div>
-        <div id="sun" class="text-right text-[16px] leading-relaxed text-fg4"></div>
+        <button id="themeBtn" class="btn gap-2 text-[.9375rem]" style="width:auto;height:2.75rem;padding:0 .875rem" aria-label="Тема"></button>
       </div>
-      <div id="status" class="mt-4 pt-3 border-t border-tint/5 flex items-center gap-2 whitespace-nowrap overflow-hidden text-[14px] text-fg4"></div>
-    </section>
-
-    <!-- Погода -->
-    <section id="weather" class="card flex-1 min-h-0 overflow-hidden px-8 py-5 flex flex-col justify-between">
-      <div class="text-[20px] text-fg4">Загружаем погоду…</div>
-    </section>
-
-    <!-- Курсы -->
-    <section id="finance" class="card shrink-0 px-8 pt-5 pb-6">
-      <div class="text-[20px] text-fg4">Загружаем курсы…</div>
-    </section>
-  </aside>
-
-  <!-- ================= ПРАВАЯ ПАНЕЛЬ · 65% ================= -->
-  <main class="flex-1 min-w-0 flex flex-col gap-6">
-
-    <!-- Карусель новостей -->
-    <section id="news" class="card flex-1 min-h-0 overflow-hidden flex flex-col">
-      <div id="slides" class="relative flex-1 min-h-0 overflow-hidden"></div>
-      <div class="relative shrink-0 h-[84px] flex items-center gap-3 px-8 bg-bar border-t border-tint/5">
-        <div class="absolute left-0 right-0 top-0 h-[3px] bg-tint/5"><div id="progress" class="bg-accent/80"></div></div>
-        <button id="prev" class="btn" aria-label="Назад">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <button id="toggle" class="btn" aria-label="Пауза / продолжить"></button>
-        <button id="next" class="btn" aria-label="Вперёд">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-        <div id="dots" class="flex-1 min-w-0 flex items-center justify-center overflow-hidden"></div>
-        <div class="text-right leading-tight shrink-0">
-          <div id="counter" class="tnum text-[20px] text-fg2">– / –</div>
-          <div id="newsMeta" class="text-[13px] text-fg4"></div>
+      <div class="mt-3 flex items-end justify-between gap-3">
+        <div class="min-w-0">
+          <div id="weekday" class="text-[1.625rem] k:text-[1.875rem] font-medium leading-tight text-fg">—</div>
+          <div id="date" class="text-[1.25rem] k:text-[1.4375rem] text-fg3">—</div>
         </div>
+        <div id="sun" class="shrink-0 text-right text-[.9375rem] k:text-[1rem] leading-relaxed text-fg4"></div>
       </div>
-    </section>
-
-    <!-- Испания · главное  |  Малага · афиша -->
-    <div class="shrink-0 h-[396px] grid grid-cols-2 gap-6">
-      <section id="spain" class="card min-w-0 overflow-hidden px-6 py-5 flex flex-col">
-        <div class="text-[20px] text-fg4">Загружаем новости Испании…</div>
-      </section>
-      <section id="events" class="card min-w-0 overflow-hidden px-6 py-5 flex flex-col">
-        <div class="text-[20px] text-fg4">Загружаем афишу Малаги…</div>
-      </section>
     </div>
-  </main>
+    <div id="status" class="mt-4 pt-3 border-t border-tint/5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[.875rem] text-fg4 k:flex-nowrap k:whitespace-nowrap k:overflow-hidden"></div>
+  </section>
 
-  <!-- Затемнение для ночного режима -->
-  <div id="night"></div>
+  <!-- Погода -->
+  <section id="weather" class="card a-weather flex flex-col gap-4 px-5 py-4 md:px-7 k:gap-0 k:justify-between k:px-8 k:py-5">
+    <div class="text-[1.25rem] text-fg4">Загружаем погоду…</div>
+  </section>
+
+  <!-- Курсы -->
+  <section id="finance" class="card a-finance flex flex-col px-5 py-4 md:px-7 k:px-8 k:pt-5 k:pb-6">
+    <div class="text-[1.25rem] text-fg4">Загружаем курсы…</div>
+  </section>
+
+  <!-- Карусель новостей -->
+  <section id="news" class="card a-news flex flex-col">
+    <div id="slides" class="relative flex-1 min-h-0 overflow-hidden"></div>
+    <div class="relative shrink-0 h-[4.25rem] k:h-[5.25rem] flex items-center gap-2 md:gap-3 px-3 md:px-6 k:px-8 bg-bar border-t border-tint/5">
+      <div class="absolute left-0 right-0 top-0 h-[3px] bg-tint/5"><div id="progress" class="bg-accent/80"></div></div>
+      <button id="prev" class="btn" aria-label="Назад">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button id="toggle" class="btn" aria-label="Пауза / продолжить"></button>
+      <button id="next" class="btn" aria-label="Вперёд">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div id="dots" class="flex-1 min-w-0 flex items-center justify-center overflow-hidden"></div>
+      <div class="ml-auto text-right leading-tight shrink-0">
+        <div id="counter" class="tnum text-[1.25rem] text-fg2">– / –</div>
+        <div id="newsMeta" class="text-[.8125rem] text-fg4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Испания · главное -->
+  <section id="spain" class="card a-spain flex flex-col px-4 py-4 md:px-6 md:py-5">
+    <div class="text-[1.25rem] text-fg4">Загружаем новости Испании…</div>
+  </section>
+
+  <!-- Малага · афиша -->
+  <section id="events" class="card a-events flex flex-col px-4 py-4 md:px-6 md:py-5">
+    <div class="text-[1.25rem] text-fg4">Загружаем афишу Малаги…</div>
+  </section>
 </div>
+
+<!-- Ночное затемнение (только в режиме киоска) -->
+<div id="night"></div>
 
 <script>
 /* =====================================================================
@@ -154,12 +205,12 @@ const CONFIG = {
   location: { name: 'Малага', lat: 36.7213, lon: -4.4214, tz: 'Europe/Madrid' },
 
   // Тема по умолчанию: 'dark' — тёмная, 'light' — светлая, 'auto' — светлая от восхода до заката.
-  // Кнопка в блоке часов переключает режимы по кругу и запоминает выбор на планшете.
+  // Кнопка в блоке часов переключает режимы по кругу и запоминает выбор на устройстве.
   theme: 'dark',
 
-  // Свой CORS-прокси на Cloudflare Workers (рекомендуется для афиши — инструкция в ответе). Пример:
-  // proxy: 'https://dash-proxy.ВАШ-ПОДДОМЕН.workers.dev/?url=',
-  proxy: 'https://falling-glitter-f4aa.qrclub-me.workers.dev/?url=',
+  // Свой CORS-прокси на Cloudflare Workers (нужен для афиши мэрии). Пример:
+  // proxy: 'https://falling-glitter-f4aa.qrclub-me.workers.dev/?url=',
+  proxy: '',
 
   // Перевод: сначала Google Translate, запасной — MyMemory.
   // E-mail (любой ваш) поднимает лимит MyMemory с 5 000 до 50 000 символов в день.
@@ -179,8 +230,9 @@ const CONFIG = {
     { label: 'SOL/USD', coingecko: 'solana',   binance: 'SOLUSDT' },
   ],
 
-  // RSS-ленты большой карусели. Добавить свою — скопировать строку и поменять name / category / url.
+  // RSS-ленты карусели. Добавить свою — скопировать строку и поменять name / category / url.
   // Чтобы заголовки ленты переводились на русский, добавьте translateFrom: 'he' (язык оригинала).
+  // Новый домен ленты не забудьте добавить в список ALLOWED в коде воркера.
   news: {
     feeds: [
       { name: 'BBC News', category: 'Мир',        url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
@@ -219,7 +271,7 @@ const CONFIG = {
       'Congresos, conferencias y festivales': 2, 'Otros eventos': 2,
       'Cursos y talleres': 0, 'Colectivo': 0, 'Incidencias de tráfico': 0,
     },
-    // Если агенда мэрии недоступна — подборки СМИ «что делать в Малаге» за неделю
+    // Пока агенда грузится или если она недоступна — подборки СМИ «что делать в Малаге» за неделю
     fallback: { name: 'Google Новости', split: true,
                 url: 'https://news.google.com/rss/search?q=qu%C3%A9+hacer+en+M%C3%A1laga+when:7d&hl=es&gl=ES&ceid=ES:es' },
   },
@@ -230,7 +282,7 @@ const CONFIG = {
   // Ежедневная мягкая перезагрузка страницы, время по Europe/Madrid
   dailyReloadAt: '04:00',
 
-  // Ночное затемнение интерфейса
+  // Ночное затемнение (работает только в режиме киоска — на широком альбомном экране)
   night: {
     enabled: true, from: 23, to: 7, dim: 0.45,
     // Яркость подсветки через JavaScript Interface Fully Kiosk (0–255), например { day: 160, night: 15 }.
@@ -308,7 +360,7 @@ async function fetchAny(url, as = 'text', ms = 20000, check) {
   throw err;
 }
 
-// Открыть ссылку: в Fully Kiosk с «Enable Popups» — отдельным окном поверх дашборда, иначе здесь же
+// Открыть ссылку: новая вкладка (в Fully Kiosk с «Enable Popups» — окно поверх дашборда), иначе здесь же
 function openLink(url) {
   if (!/^https?:\/\//i.test(url || '')) return;
   carousel.nudge();
@@ -360,7 +412,7 @@ async function translateOne(text, from) {
   try { return parseG(await request(gtx, 'json', 8000)); } catch (e) {}
   try {
     const em = CONFIG.translate.email ? '&de=' + encodeURIComponent(CONFIG.translate.email) : '';
-    const d = await request(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=${from}|${to}${em}`, 'json', 10000);
+    const d = await request(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=${encodeURIComponent(from + '|' + to)}${em}`, 'json', 10000);
     const s = d && d.responseData && d.responseData.translatedText;
     if (s && +d.responseStatus === 200 && !/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(s)) return cleanText(s, 500);
   } catch (e) {}
@@ -445,7 +497,7 @@ function applyTheme() {
   }
   if (mode !== state.themeMode) {
     state.themeMode = mode;
-    $('themeBtn').innerHTML = `${THEME_ICON[mode]}<span>${THEME_LABEL[mode]}</span>`;
+    $('themeBtn').innerHTML = `${THEME_ICON[mode]}<span class="hidden md:inline">${THEME_LABEL[mode]}</span>`;
   }
 }
 function cycleTheme() {
@@ -462,7 +514,7 @@ function applyNight(hour) {
   state.night = isNight;
   const ov = $('night');
   ov.style.opacity = n.dim;
-  ov.style.display = isNight ? 'block' : 'none';
+  ov.classList.toggle('on', isNight); // CSS показывает затемнение только в режиме киоска
   if (n.fullyBrightness && window.fully && typeof fully.setScreenBrightness === 'function') {
     try { fully.setScreenBrightness(isNight ? n.fullyBrightness.night : n.fullyBrightness.day); } catch (e) {}
   }
@@ -526,7 +578,7 @@ function renderWeather(d, ts) {
   const uv = rnd((h.uv_index && h.uv_index[i]) || 0);
   const stale = Date.now() - ts > CONFIG.refresh.weather * 2.5 * 60e3;
   const stat = (label, value) =>
-    `<div><div class="text-[13px] text-fg4">${label}</div><div class="text-[20px] leading-tight text-fg tnum">${value}</div></div>`;
+    `<div><div class="text-[.8125rem] text-fg4">${label}</div><div class="text-[1.25rem] leading-tight text-fg tnum">${value}</div></div>`;
 
   let hours = '';
   for (let k = 0; k < 12 && i + k < h.time.length; k++) {
@@ -535,10 +587,10 @@ function renderWeather(d, ts) {
     const temp = k === 0 ? c.temperature_2m : h.temperature_2m[j];
     const pp = h.precipitation_probability[j] || 0;
     hours += `<div class="rounded-xl py-2 ${k === 0 ? 'bg-tint/[0.06]' : ''}">
-        <div class="text-[12px] text-fg4 tnum">${k === 0 ? 'Сейчас' : h.time[j].slice(11, 16)}</div>
-        <div class="text-[24px] leading-none my-1.5">${w.icon}</div>
-        <div class="text-[17px] text-fg tnum">${rnd(temp)}°</div>
-        <div class="text-[12px] tnum ${pp >= 20 ? 'text-accent' : 'text-transparent'}">${pp}%</div>
+        <div class="text-[.75rem] text-fg4 tnum">${k === 0 ? 'Сейчас' : h.time[j].slice(11, 16)}</div>
+        <div class="text-[1.5rem] leading-none my-1.5">${w.icon}</div>
+        <div class="text-[1.0625rem] text-fg tnum">${rnd(temp)}°</div>
+        <div class="text-[.75rem] tnum ${pp >= 20 ? 'text-accent' : 'text-transparent'}">${pp}%</div>
       </div>`;
   }
 
@@ -547,42 +599,42 @@ function renderWeather(d, ts) {
     const date = new Date(dd.time[j] + 'T12:00:00Z');
     const w = wx(dd.weather_code[j], 1);
     const pp = dd.precipitation_probability_max[j] || 0;
-    days += `<div class="rounded-2xl bg-tint/[0.04] px-4 py-3 flex items-center justify-between gap-2">
+    days += `<div class="rounded-2xl bg-tint/[0.04] px-3 py-3 flex flex-col items-center text-center gap-1 k:px-4 k:flex-row k:justify-between k:text-left k:gap-2">
         <div class="min-w-0">
-          <div class="text-[17px] text-fg2">${j === t0 + 1 ? 'Завтра' : cap(fmtWd.format(date))}</div>
-          <div class="text-[13px] ${pp >= 20 ? 'text-accent' : 'text-fg4'}">${pp >= 20 ? '☂ ' + pp + '%' : fmtDM.format(date)}</div>
+          <div class="text-[1.0625rem] text-fg2">${j === t0 + 1 ? 'Завтра' : cap(fmtWd.format(date))}</div>
+          <div class="text-[.8125rem] ${pp >= 20 ? 'text-accent' : 'text-fg4'}">${pp >= 20 ? '☂ ' + pp + '%' : fmtDM.format(date)}</div>
         </div>
-        <div class="text-[32px] leading-none">${w.icon}</div>
-        <div class="text-right tnum leading-tight">
-          <div class="text-[20px] text-fg">${rnd(dd.temperature_2m_max[j])}°</div>
-          <div class="text-[15px] text-fg4">${rnd(dd.temperature_2m_min[j])}°</div>
+        <div class="text-[2rem] leading-none">${w.icon}</div>
+        <div class="tnum leading-tight k:text-right">
+          <span class="text-[1.25rem] text-fg">${rnd(dd.temperature_2m_max[j])}°</span>
+          <span class="text-[.9375rem] text-fg4 ml-1 k:ml-0 k:block">${rnd(dd.temperature_2m_min[j])}°</span>
         </div>
       </div>`;
   }
 
   $('weather').innerHTML = `
-    <div class="flex items-center justify-between text-[16px]">
+    <div class="flex items-center justify-between gap-3 text-[1rem]">
       <span class="text-fg3 font-medium">${esc(CONFIG.location.name)} · погода</span>
       <span class="${stale ? 'text-warn' : 'text-fg4'}">${stale ? 'данные от' : 'обновлено'} ${hhmm(ts)}</span>
     </div>
-    <div class="flex items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 k:flex-nowrap">
       <div class="flex items-center gap-4 min-w-0">
-        <div class="text-[68px] leading-none">${now.icon}</div>
+        <div class="text-[3.5rem] k:text-[4.25rem] leading-none">${now.icon}</div>
         <div class="min-w-0">
-          <div class="text-[76px] font-light leading-none text-fg tnum">${rnd(c.temperature_2m)}°</div>
-          <div class="text-[18px] text-fg2 mt-2 leading-tight">${esc(now.text)}</div>
-          <div class="text-[15px] text-fg4 tnum">Сегодня ${rnd(dd.temperature_2m_min[t0])}° … ${rnd(dd.temperature_2m_max[t0])}°</div>
+          <div class="text-[3.75rem] k:text-[4.75rem] font-light leading-none text-fg tnum">${rnd(c.temperature_2m)}°</div>
+          <div class="text-[1.125rem] text-fg2 mt-2 leading-tight">${esc(now.text)}</div>
+          <div class="text-[.9375rem] text-fg4 tnum">Сегодня ${rnd(dd.temperature_2m_min[t0])}° … ${rnd(dd.temperature_2m_max[t0])}°</div>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-x-5 gap-y-3 shrink-0">
         ${stat('Ощущается', rnd(c.apparent_temperature) + '°')}
         ${stat('Влажность', rnd(c.relative_humidity_2m) + '%')}
         ${stat('Ветер', `${rnd(c.wind_speed_10m)} км/ч ${windDir(c.wind_direction_10m)}`)}
-        ${stat('УФ-индекс', `${uv} <span class="text-[13px] text-fg3">${uvLabel(uv)}</span>`)}
+        ${stat('УФ-индекс', `${uv} <span class="text-[.8125rem] text-fg3">${uvLabel(uv)}</span>`)}
       </div>
     </div>
-    <div class="grid grid-cols-12 gap-1 text-center">${hours}</div>
-    <div class="grid grid-cols-3 gap-3">${days}</div>`;
+    <div class="grid grid-cols-6 gap-x-1 gap-y-2 text-center k:grid-cols-12">${hours}</div>
+    <div class="grid grid-cols-3 gap-2 k:gap-3">${days}</div>`;
 
   $('sun').innerHTML = `Восход <span class="text-fg2 tnum">${dd.sunrise[t0].slice(11, 16)}</span><br>`
                      + `Закат <span class="text-fg2 tnum">${dd.sunset[t0].slice(11, 16)}</span>`;
@@ -643,25 +695,27 @@ const nf = (a, b) => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: a, 
 const NF4 = nf(4, 4), NF2 = nf(2, 2), NF0 = nf(0, 0);
 const fmtPrice = (v, kind) => kind === 'fiat' ? NF4.format(v) : '$' + (v >= 1000 ? NF0 : v >= 1 ? NF2 : NF4).format(v);
 
-function sparkline(arr, up, w = 104, h = 34) {
+// Мини-график тянется по ширине плитки (viewBox + preserveAspectRatio="none"), линия остаётся тонкой
+function sparkline(arr, up) {
   if (!arr || arr.length < 2) return '';
+  const W = 100, H = 34;
   const min = Math.min(...arr), max = Math.max(...arr), span = (max - min) || 1;
-  const pts = arr.map((v, i) => `${(i / (arr.length - 1) * w).toFixed(1)},${(h - 3 - (v - min) / span * (h - 6)).toFixed(1)}`).join(' ');
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="shrink-0"><polyline points="${pts}" fill="none" style="stroke: rgb(var(${up ? '--up' : '--down'}))" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  const pts = arr.map((v, i) => `${(i / (arr.length - 1) * W).toFixed(1)},${(H - 3 - (v - min) / span * (H - 6)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" style="stroke: rgb(var(${up ? '--up' : '--down'}))" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 
 function tile(label, v, kind) {
-  if (!v) return `<div class="h-[84px] rounded-2xl bg-tint/[0.04] px-4 flex items-center text-[16px] text-fg4">${esc(label)} · ожидание данных</div>`;
+  if (!v) return `<div class="h-[5.25rem] rounded-2xl bg-tint/[0.04] px-3 k:px-4 flex items-center text-[.9375rem] text-fg4">${esc(label)} · ожидание</div>`;
   const ch = kind === 'fiat' ? (v.prev ? (v.last / v.prev - 1) * 100 : 0) : (+v.change || 0);
   const flat = Math.abs(ch) < 0.005, up = ch >= 0;
   const badge = flat ? 'text-fg3 bg-tint/5' : up ? 'text-up bg-up/10' : 'text-down bg-down/10';
-  return `<div class="h-[84px] rounded-2xl bg-tint/[0.04] px-4 py-2.5 flex flex-col justify-between">
-      <div class="flex items-center justify-between">
-        <span class="text-[15px] text-fg3">${esc(label)}</span>
-        <span class="tnum text-[14px] font-medium px-2 py-0.5 rounded-md ${badge}">${flat ? '•' : up ? '▲' : '▼'} ${NF2.format(Math.abs(ch))}%</span>
+  return `<div class="h-[5.25rem] rounded-2xl bg-tint/[0.04] px-3 py-2.5 k:px-4 flex flex-col justify-between">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[.9375rem] text-fg3 truncate">${esc(label)}</span>
+        <span class="tnum text-[.875rem] font-medium px-1.5 py-0.5 rounded-md shrink-0 ${badge}">${flat ? '•' : up ? '▲' : '▼'} ${NF2.format(Math.abs(ch))}%</span>
       </div>
       <div class="flex items-end justify-between gap-2">
-        <span class="tnum text-[27px] leading-none font-medium text-fg">${fmtPrice(v.last, kind)}</span>
+        <span class="tnum text-[1.375rem] k:text-[1.6875rem] leading-none font-medium text-fg whitespace-nowrap">${fmtPrice(v.last, kind)}</span>
         ${sparkline(v.series, up)}
       </div>
     </div>`;
@@ -673,13 +727,13 @@ function renderFinance() {
   const fc = c && Object.values(c.data)[0];
   const ecbDate = ff ? ff.date.split('-').reverse().slice(0, 2).join('.') : '—';
   $('finance').innerHTML = `
-    <div class="flex items-center justify-between text-[16px] mb-3">
-      <span class="text-fg3 font-medium">Курсы</span>
-      <span class="text-fg4">ЕЦБ на ${ecbDate} · ${fc ? esc(fc.src) + ', 24 ч, ' + hhmm(c.ts) : 'крипта —'}</span>
+    <div class="flex items-center justify-between gap-3 text-[1rem] mb-3">
+      <span class="text-fg3 font-medium shrink-0">Курсы</span>
+      <span class="text-fg4 truncate">ЕЦБ на ${ecbDate} · ${fc ? esc(fc.src) + ', 24 ч, ' + hhmm(c.ts) : 'крипта —'}</span>
     </div>
-    <div class="grid grid-cols-2 gap-3">
-      <div class="flex flex-col gap-2.5">${CONFIG.fiat.map(([b, q]) => tile(`${b}/${q}`, f && f.data[`${b}/${q}`], 'fiat')).join('')}</div>
-      <div class="flex flex-col gap-2.5">${CONFIG.crypto.map(x => tile(x.label, c && c.data[x.label], 'crypto')).join('')}</div>
+    <div class="flex-1 grid grid-cols-2 gap-2.5 k:gap-3">
+      <div class="flex flex-col gap-2.5 k:justify-between">${CONFIG.fiat.map(([b, q]) => tile(`${b}/${q}`, f && f.data[`${b}/${q}`], 'fiat')).join('')}</div>
+      <div class="flex flex-col gap-2.5 k:justify-between">${CONFIG.crypto.map(x => tile(x.label, c && c.data[x.label], 'crypto')).join('')}</div>
     </div>`;
 }
 
@@ -758,6 +812,7 @@ const RSS_SOURCES = [
       };
     });
   },
+  // 2) сырой XML: свой прокси / напрямую / allorigins / codetabs
   async url => parseXml(await fetchAny(url, 'text', 15000, t => /<(rss|feed|rdf)/i.test(String(t).slice(0, 2000)))),
 ];
 
@@ -858,17 +913,17 @@ function renderSpain() {
   view.spain = c ? c.data : [];
   if (!view.spain.length) return;
   $('spain').innerHTML = `
-    <div class="flex items-center justify-between text-[16px] mb-2">
-      <span class="text-fg3 font-medium">🇪🇸 Испания · главное</span>
-      <span class="text-fg4">коснитесь — открыть · ${hhmm(c.ts)}</span>
+    <div class="flex items-center justify-between gap-3 text-[1rem] mb-2">
+      <span class="text-fg3 font-medium shrink-0">🇪🇸 Испания · главное</span>
+      <span class="text-fg4 truncate">коснитесь — открыть · ${hhmm(c.ts)}</span>
     </div>
     <div class="flex flex-col gap-1">
       ${view.spain.map((it, k) => `
-        <div class="row flex items-center gap-4 px-3 py-2" data-k="${k}">
-          <span class="text-[30px] leading-none font-semibold text-accent tnum w-6 shrink-0">${k + 1}</span>
+        <div class="row flex items-center gap-3 md:gap-4 px-2 md:px-3 py-2" data-k="${k}">
+          <span class="text-[1.875rem] leading-none font-semibold text-accent tnum w-6 shrink-0">${k + 1}</span>
           <span class="min-w-0 flex-1">
-            <span dir="auto" class="block text-[19px] leading-[1.3] text-fg clamp-2">${esc(it.title)}</span>
-            <span class="block text-[14px] text-fg4 mt-1 truncate">${esc(it.source)}${it.date ? ' · ' + esc(when(it.date)) : ''}</span>
+            <span dir="auto" class="block text-[1.1875rem] leading-[1.3] text-fg clamp-2">${esc(it.title)}</span>
+            <span class="block text-[.875rem] text-fg4 mt-1 truncate">${esc(it.source)}${it.date ? ' · ' + esc(when(it.date)) : ''}</span>
           </span>
           <button class="qr-btn" data-qr="${k}" aria-label="Показать QR-код">${ICON.qr}</button>
         </div>`).join('')}
@@ -876,7 +931,7 @@ function renderSpain() {
 }
 
 /* =====================================================================
-   10. МАЛАГА · АФИША (открытые данные мэрии; запасной вариант — подборки СМИ)
+   10. МАЛАГА · АФИША (открытые данные мэрии; пока грузится или недоступна — подборки СМИ)
    ===================================================================== */
 const CAT_RU = {
   'Música': 'Музыка', 'Fiestas populares': 'Праздник', 'Espectaculos': 'Шоу',
@@ -959,9 +1014,19 @@ const evScore = (e, today) => e.w * 3 - Math.max(0, e.start - today) - (e.end - 
 
 async function loadEvents() {
   const E = CONFIG.events, p = partsOf(fmtKey), year = +p.year, today = todayNum();
-  const hasCache = !!(((store.get('events') || {}).data) || []).length;
-  state.eventsMsg = 'Загружаем афишу мэрии (файл ≈2 МБ)…';
-  if (!hasCache) safe(renderEvents);
+  const cached = store.get('events');
+  const hasUpcoming = !!(cached && cached.data && cached.data.some(e => e.end >= today));
+
+  if (!hasUpcoming) {
+    state.eventsMsg = 'загружаем агенду мэрии…';
+    safe(renderEvents);
+    // Пока грузится большой CSV, показываем подборки СМИ (если их нет или они старше часа)
+    const fb = store.get('eventsNews');
+    if (!fb || Date.now() - fb.ts > 3600e3) {
+      loadEventsFallback().then(() => safe(renderEvents)).catch(e => console.warn('Подборки СМИ:', e.message || e));
+    }
+  }
+
   try {
     const years = [year];
     if (+p.month === 12 && +p.day >= 15) years.push(year + 1); // в конце года смотрим и в файл следующего
@@ -996,16 +1061,12 @@ async function loadEvents() {
     renderEvents();
   } catch (e) {
     state.eventsMsg = 'агенда мэрии недоступна';
-    const fb = store.get('eventsNews');
-    if (!hasCache && (!fb || Date.now() - fb.ts > 3600e3)) {
-      try { await loadEventsFallback(); } catch (e2) { console.warn('Подборки СМИ:', e2.message || e2); }
-    }
-    renderEvents();
+    safe(renderEvents);
     throw e;
   }
 }
 
-// Запасной вариант: свежие подборки СМИ «что делать в Малаге», с переводом
+// Подборки СМИ «что делать в Малаге», с переводом
 async function loadEventsFallback() {
   const f = CONFIG.events.fallback;
   const raw = await loadFeed(f);
@@ -1032,22 +1093,22 @@ function renderEvents() {
   const E = CONFIG.events, today = todayNum();
   const c = store.get('events'), fb = store.get('eventsNews');
   const head = right => `
-    <div class="flex items-center justify-between text-[16px] mb-2">
+    <div class="flex items-center justify-between gap-3 text-[1rem] mb-2">
       <span class="text-fg3 font-medium shrink-0">🎭 Малага · афиша</span>
-      <span class="text-fg4 truncate ml-3">${right}</span>
+      <span class="text-fg4 truncate">${right}</span>
     </div>`;
   const row = (k, badge, title, meta) => `
-    <div class="row flex items-center gap-3 px-3 py-2" data-k="${k}">
-      <div class="w-[64px] h-[60px] shrink-0 rounded-xl bg-accent/[0.12] flex flex-col items-center justify-center leading-tight">${badge}</div>
+    <div class="row flex items-center gap-3 px-2 md:px-3 py-2" data-k="${k}">
+      <div class="w-[3.75rem] h-[3.5rem] k:w-[4rem] shrink-0 rounded-xl bg-accent/[0.12] flex flex-col items-center justify-center leading-tight">${badge}</div>
       <div class="min-w-0 flex-1">
-        <div dir="auto" class="text-[19px] text-fg truncate">${esc(title)}</div>
-        <div class="text-[14px] text-fg4 truncate">${meta}</div>
+        <div dir="auto" class="text-[1.1875rem] text-fg truncate">${esc(title)}</div>
+        <div class="text-[.875rem] text-fg4 truncate">${meta}</div>
       </div>
       <button class="qr-btn" data-qr="${k}" aria-label="Показать QR-код">${ICON.qr}</button>
     </div>`;
   const badge = e => (e.start <= today && e.end > e.start)
-    ? `<div class="text-[13px] text-accent">до</div><div class="text-[16px] font-semibold text-accent tnum">${dayOf(e.end)} ${monShort(e.end)}</div>`
-    : `<div class="text-[24px] font-semibold text-accent tnum leading-none">${dayOf(e.start)}</div><div class="text-[13px] text-accent mt-1">${monShort(e.start)}</div>`;
+    ? `<div class="text-[.8125rem] text-accent">до</div><div class="text-[1rem] font-semibold text-accent tnum">${dayOf(e.end)} ${monShort(e.end)}</div>`
+    : `<div class="text-[1.5rem] font-semibold text-accent tnum leading-none">${dayOf(e.start)}</div><div class="text-[.8125rem] text-accent mt-1">${monShort(e.start)}</div>`;
 
   const events = c ? c.data
     .filter(e => e.end >= today && e.start <= today + E.daysAhead)
@@ -1063,22 +1124,23 @@ function renderEvents() {
   }
   if (fb && fb.data.length) {
     view.events = fb.data.map(x => Object.assign({ kind: 'news' }, x));
-    const right = (state.eventsMsg ? `<span class="text-warn">${esc(state.eventsMsg)}</span> · ` : '') + `подборки СМИ · ${hhmm(fb.ts)}`;
-    $('events').innerHTML = head(right) + `<div class="flex flex-col gap-1">${view.events.map((x, k) =>
-      row(k, '<div class="text-[26px] leading-none">📰</div>', x.title, esc(x.source + (x.date ? ' · ' + when(x.date) : '')))).join('')}</div>`;
+    const msg = state.eventsMsg
+      ? `<span class="${/недоступна/.test(state.eventsMsg) ? 'text-warn' : ''}">${esc(state.eventsMsg)}</span> · ` : '';
+    $('events').innerHTML = head(msg + `подборки СМИ · ${hhmm(fb.ts)}`) + `<div class="flex flex-col gap-1">${view.events.map((x, k) =>
+      row(k, '<div class="text-[1.625rem] leading-none">📰</div>', x.title, esc(x.source + (x.date ? ' · ' + when(x.date) : '')))).join('')}</div>`;
     return;
   }
   view.events = [];
-  const msg = c ? `В агенде мэрии на ближайшие ${E.daysAhead} дней пока нет крупных событий` : (state.eventsMsg || 'Загружаем афишу мэрии…');
-  $('events').innerHTML = head('') + `<div class="flex-1 flex items-center justify-center text-center px-6 text-[18px] text-fg4">${esc(msg)}</div>`;
+  const msg = c ? `В агенде мэрии на ближайшие ${E.daysAhead} дней пока нет крупных событий` : cap(state.eventsMsg || 'загружаем афишу мэрии…');
+  $('events').innerHTML = head('') + `<div class="flex-1 flex items-center justify-center text-center px-4 py-6 text-[1.125rem] text-fg4">${esc(msg)}</div>`;
 }
 
 /* =====================================================================
    11. КАРУСЕЛЬ — в DOM не больше двух карточек (экономия памяти)
    ===================================================================== */
 const ICON = {
-  pause: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
-  play:  '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  pause: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  play:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
   qr:    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h3v-3"/></svg>',
 };
 
@@ -1099,19 +1161,19 @@ const carousel = {
     // Конец анимации прогресс-бара = переход к следующей карточке (пауза останавливает и то и другое)
     $('progress').addEventListener('animationend', () => { if (!this.isPaused()) this.next(); });
 
-    // Свайп — листать, короткое касание — открыть статью
+    // Горизонтальный свайп — листать, короткое касание — открыть статью
     const box = $('slides'); let sx = null, sy = 0, st = 0;
     box.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = Date.now(); this.hold(true); });
     const end = e => {
       if (sx === null) return;
       const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) (dx < 0 ? this.next() : this.prev());
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) (dx < 0 ? this.next() : this.prev());
       else if (e.type === 'pointerup' && Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - st < 600 && this.currentItem) openLink(this.currentItem.link);
       this.hold(false);
     };
     box.addEventListener('pointerup', end);
     box.addEventListener('pointerleave', end);
-    box.addEventListener('pointercancel', () => { sx = null; this.hold(false); });
+    box.addEventListener('pointercancel', () => { sx = null; this.hold(false); }); // страница начала прокручиваться
 
     setInterval(() => this.watchdog(), 5000);
     this.syncPause();
@@ -1146,9 +1208,9 @@ const carousel = {
 
   showEmpty(msg) {
     this.current = null; this.currentItem = null;
-    $('slides').innerHTML = `<div class="absolute inset-0 flex flex-col items-center justify-center gap-4 text-center px-20">
-      <div class="text-[32px] text-fg3">${esc(msg)}</div>
-      <div class="text-[19px] text-fg4">Карусель запустится автоматически, как только ответит хотя бы одна лента</div></div>`;
+    $('slides').innerHTML = `<div class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 k:px-20">
+      <div class="text-[1.5rem] k:text-[2rem] text-fg3">${esc(msg)}</div>
+      <div class="text-[.9375rem] k:text-[1.1875rem] text-fg4">Карусель запустится автоматически, как только ответит хотя бы одна лента</div></div>`;
   },
 
   show(i, dir = 1) {
@@ -1210,21 +1272,21 @@ const carousel = {
       <div class="absolute inset-0" style="background:${GRADIENTS[hash(it.source) % GRADIENTS.length]}"></div>
       ${it.image
         ? '<img class="absolute inset-0 w-full h-full object-cover" alt="" referrerpolicy="no-referrer" decoding="async">'
-        : `<div class="absolute right-12 top-8 text-[130px] font-black leading-none whitespace-nowrap text-tint/[0.05]">${esc(it.source)}</div>`}
+        : `<div class="absolute right-6 top-5 k:right-12 k:top-8 text-[4rem] md:text-[6rem] k:text-[8.125rem] font-black leading-none whitespace-nowrap text-tint/[0.05]">${esc(it.source)}</div>`}
       <div class="absolute inset-0" style="background:linear-gradient(180deg, rgb(var(--fade) / .05) 0%, rgb(var(--fade) / .45) 35%, rgb(var(--fade) / .93) 66%, rgb(var(--fade)) 100%)"></div>
-      <div class="absolute inset-x-0 bottom-0 px-12 pb-9 flex items-end gap-10">
+      <div class="absolute inset-x-0 bottom-0 px-5 pb-5 md:px-8 md:pb-7 k:px-12 k:pb-9 flex items-end gap-6 k:gap-10">
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-3 mb-5 text-[18px]">
-            <span class="px-4 py-1.5 rounded-full bg-accent/15 text-accent font-medium shrink-0">${esc(it.category || 'Новости')}</span>
-            <span class="text-fg2 font-medium shrink-0">${esc(it.source)}</span>
-            ${meta ? `<span class="text-fg4">•</span><span class="text-fg3 tnum truncate">${esc(meta)}</span>` : ''}
+          <div class="flex items-center gap-2 md:gap-3 mb-3 k:mb-5 text-[.9375rem] k:text-[1.125rem] min-w-0">
+            <span class="px-3 py-1 k:px-4 k:py-1.5 rounded-full bg-accent/15 text-accent font-medium shrink-0">${esc(it.category || 'Новости')}</span>
+            <span class="text-fg2 font-medium truncate">${esc(it.source)}</span>
+            ${meta ? `<span class="text-fg4 shrink-0">•</span><span class="text-fg3 tnum truncate">${esc(meta)}</span>` : ''}
           </div>
-          <h2 dir="auto" class="text-[46px] leading-[1.12] font-semibold tracking-tight text-fg clamp-3">${esc(it.title)}</h2>
-          ${desc ? `<p dir="auto" class="mt-4 text-[22px] leading-[1.45] text-fg2 clamp-3">${esc(desc)}</p>` : ''}
+          <h2 dir="auto" class="text-[1.5rem] md:text-[2.125rem] k:text-[2.875rem] leading-[1.15] font-semibold tracking-tight text-fg clamp-3">${esc(it.title)}</h2>
+          ${desc ? `<p dir="auto" class="mt-2 k:mt-4 text-[1rem] md:text-[1.25rem] k:text-[1.375rem] leading-[1.45] text-fg2 clamp-3">${esc(desc)}</p>` : ''}
         </div>
-        <div class="shrink-0 flex flex-col items-center gap-2">
+        <div class="qr-wrap shrink-0 flex flex-col items-center gap-2">
           <div class="qr rounded-2xl p-3" style="background:#e9edf2"></div>
-          <div class="text-[14px] text-fg3 text-center leading-snug">QR — на телефон<br><span class="text-accent">коснитесь — открыть ↗</span></div>
+          <div class="text-[.875rem] text-fg3 text-center leading-snug">QR — на телефон<br><span class="text-accent">коснитесь — открыть ↗</span></div>
         </div>
       </div>`;
 
@@ -1236,10 +1298,10 @@ const carousel = {
     }
     try {
       new QRCode(el.querySelector('.qr'), {
-        text: it.link, width: 180, height: 180,
+        text: it.link, width: 256, height: 256, // рисуется крупно, на экране уменьшается через CSS
         colorDark: '#0a0f18', colorLight: '#e9edf2', correctLevel: QRCode.CorrectLevel.L,
       });
-    } catch (e) { el.querySelector('.qr').remove(); } // слишком длинная ссылка или QR-библиотека не загрузилась
+    } catch (e) { el.querySelector('.qr-wrap').remove(); } // слишком длинная ссылка или QR-библиотека не загрузилась
     return el;
   },
 };
@@ -1291,11 +1353,6 @@ function runAll(force) {
   for (const k in tasks) if (force || Date.now() - (state.updated[k] || 0) > tasks[k].interval) tasks[k].run();
 }
 
-function fitStage() {
-  const s = Math.min(innerWidth / 1920, innerHeight / 1200);
-  $('stage').style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1200 * s) / 2}px) scale(${s})`;
-}
-
 // Список (Испания / афиша): касание строки — открыть, кнопка QR — показать в большой карточке
 function bindList(id, getItem, toSpot) {
   $(id).addEventListener('click', e => {
@@ -1309,8 +1366,6 @@ function bindList(id, getItem, toSpot) {
 function boot() {
   // Убираем служебные параметры из адреса, чтобы Fully узнавал стартовую страницу
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
-  fitStage();
-  addEventListener('resize', fitStage);
   ['weather', 'fiat', 'crypto', 'news', 'spain', 'events'].forEach(k => { const c = store.get(k); if (c) state.updated[k] = c.ts; });
 
   applyTheme();
@@ -1345,7 +1400,7 @@ function boot() {
   startTask('spain', loadSpain, R.spain);
   startTask('events', loadEvents, R.events);
 
-  // 3) Сеть вернулась — обновляем всё; экран снова включился (или вернулись со статьи) — свежая карточка
+  // 3) Сеть вернулась — обновляем всё; вкладка снова видна (или вернулись со статьи) — свежая карточка
   addEventListener('online', () => runAll(true));
   addEventListener('offline', renderStatus);
   document.addEventListener('visibilitychange', () => {
